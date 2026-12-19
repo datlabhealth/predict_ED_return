@@ -1,4 +1,4 @@
-# predict_ED_return — open-weight model for 72-hour emergency-department return
+# Open-weight model for 72-hour emergency-department return
 
 Predicts the chance that a patient discharged from the emergency department (ED) returns
 **unscheduled within 72 hours**, using only information available at **triage**.
