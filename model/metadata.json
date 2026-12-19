@@ -1,0 +1,76 @@
+{
+  "hparams": {
+    "ngram_range": [
+      1,
+      1
+    ],
+    "n_svd_components": 7,
+    "tfidf_max_features": 2000,
+    "n_estimators": 450,
+    "max_depth": 10,
+    "min_samples_split": 4,
+    "max_features": "sqrt"
+  },
+  "seed": 41,
+  "vital_fill": {
+    "first_lbpn": 79.0,
+    "first_hbpn": 131.0,
+    "first_pr": 84.0,
+    "first_rr": 20.0,
+    "first_bt": 36.66666666666666,
+    "first_o2sat": 98.5,
+    "first_ps": 0.0,
+    "first_emv": 15.0
+  },
+  "n_train": 43546,
+  "n_val": 28932,
+  "n_test": 35353,
+  "numeric_features": [
+    "visit_count_prev_3d",
+    "visit_count_prev_7d",
+    "visit_count_prev_15d",
+    "visit_count_prev_30d",
+    "age_ofvisit",
+    "register_time",
+    "register_group",
+    "num_patient_arrive",
+    "chief_complaint_time_missing",
+    "chief_complaint_total_hr",
+    "chief_complaint_urgent_level",
+    "esi",
+    "sex_Female",
+    "sex_Male",
+    "first_lbpn",
+    "first_hbpn",
+    "first_pr",
+    "first_rr",
+    "first_bt",
+    "first_o2sat",
+    "first_ps",
+    "first_emv"
+  ],
+  "n_text_components": 7,
+  "metrics": {
+    "threshold_from_validation": 0.1,
+    "validation": {
+      "n": 28932,
+      "prevalence": 0.0316,
+      "auroc": 0.7316,
+      "auprc": 0.1773,
+      "sensitivity": 0.279,
+      "specificity": 0.9753,
+      "brier": 0.02821,
+      "ece": 0.00575
+    },
+    "test": {
+      "n": 35353,
+      "prevalence": 0.0369,
+      "auroc": 0.7642,
+      "auprc": 0.3613,
+      "sensitivity": 0.4054,
+      "specificity": 0.9767,
+      "brier": 0.02848,
+      "ece": 0.00711
+    }
+  }
+}
