@@ -1,6 +1,7 @@
 """Train the Level-1 random forest + isotonic model and write it to model/.
 
 Usage: python scripts/train.py --data model_ready.csv --out model
+Trains both released variants: "raw" (paper's final model) and "isotonic" (recalibrated).
 Uses the hyper-parameters from the paper (no search). Temporal split by register_year:
 train 2020-21, validation 2022 (chooses the decision threshold), test 2023.
 """
@@ -46,31 +47,35 @@ y = lambda d: d["revisit_72h_flag"].astype(int).to_numpy()  # noqa: E731
 vital_fill = {c: float(tr[c].median()) for c in F.VITAL_COLS}
 
 hp = {"n_estimators": a.n_estimators} if a.n_estimators else None
-model = EDReturnModel(hparams=hp).fit(tr, y(tr), vital_fill)
+all_metrics = {}
+for variant in ("raw", "isotonic"):
+    model = EDReturnModel(hparams=hp, variant=variant).fit(tr, y(tr), vital_fill)
 
-p_val = model.predict_proba(va)
-f1s = [f1_score(y(va), (p_val >= t).astype(int), zero_division=0) for t in THRESH_GRID]
-model.threshold = float(THRESH_GRID[int(np.argmax(f1s))])
+    p_val = model.predict_proba(va)
+    f1s = [f1_score(y(va), (p_val >= t).astype(int), zero_division=0) for t in THRESH_GRID]
+    model.threshold = float(THRESH_GRID[int(np.argmax(f1s))])
 
-metrics = {"threshold_from_validation": model.threshold}
-for name, d in (("validation", va), ("test", te)):
-    if len(d) == 0 or y(d).sum() == 0:
-        continue
-    p = model.predict_proba(d)
-    yy = y(d)
-    pred = p >= model.threshold
-    tp, fn = int(((pred == 1) & (yy == 1)).sum()), int(((pred == 0) & (yy == 1)).sum())
-    tn, fp = int(((pred == 0) & (yy == 0)).sum()), int(((pred == 1) & (yy == 0)).sum())
-    metrics[name] = dict(n=len(d), prevalence=round(float(yy.mean()), 4),
-                         auroc=round(roc_auc_score(yy, p), 4),
-                         auprc=round(average_precision_score(yy, p), 4),
-                         sensitivity=round(tp / (tp + fn), 4), specificity=round(tn / (tn + fp), 4),
-                         brier=round(brier_score_loss(yy, p), 5), ece=round(ece(yy, p), 5))
-print(json.dumps(metrics, indent=2))
+    metrics = {"threshold_from_validation": model.threshold}
+    for name, d in (("validation", va), ("test", te)):
+        if len(d) == 0 or y(d).sum() == 0:
+            continue
+        p = model.predict_proba(d)
+        yy = y(d)
+        pred = p >= model.threshold
+        tp, fn = int(((pred == 1) & (yy == 1)).sum()), int(((pred == 0) & (yy == 1)).sum())
+        tn, fp = int(((pred == 0) & (yy == 0)).sum()), int(((pred == 1) & (yy == 0)).sum())
+        metrics[name] = dict(n=len(d), prevalence=round(float(yy.mean()), 4),
+                             auroc=round(roc_auc_score(yy, p), 4),
+                             auprc=round(average_precision_score(yy, p), 4),
+                             f1=round(f1_score(yy, pred), 4),
+                             sensitivity=round(tp / (tp + fn), 4), specificity=round(tn / (tn + fp), 4),
+                             brier=round(brier_score_loss(yy, p), 5), ece=round(ece(yy, p), 5))
+    all_metrics[variant] = metrics
+    model.save(a.out)
+print(json.dumps(all_metrics, indent=2))
 
-model.save(a.out)
 meta = dict(hparams=model.hparams, seed=model.seed, vital_fill=model.vital_fill_,
             n_train=len(tr), n_val=len(va), n_test=len(te), numeric_features=F.NUMERIC_FEATURES,
-            n_text_components=model.hparams["n_svd_components"], metrics=metrics)
+            n_text_components=model.hparams["n_svd_components"], variants=all_metrics)
 Path(a.out, "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
-print(f"saved model -> {a.out}/")
+print(f"saved models -> {a.out}/")

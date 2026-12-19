@@ -1,4 +1,4 @@
-"""Level-1 random forest + isotonic recalibration, as one saveable object."""
+"""Level-1 random forest (raw or isotonic-recalibrated), as one saveable object."""
 import json
 from pathlib import Path
 
@@ -18,11 +18,16 @@ PAPER_HPARAMS = dict(
     n_estimators=450, max_depth=10, min_samples_split=4, max_features="sqrt",
 )
 SEED = 41
-MODEL_FILE = "ed_return_l1_rf_isotonic.joblib"
+# "raw" = the paper's final model (uncalibrated random forest, Table 2 / Figs 2-4);
+# "isotonic" = the same forest with isotonic recalibration (paper: ECE 0.0093 -> 0.0071).
+MODEL_FILES = {"raw": "ed_return_l1_rf_raw.joblib", "isotonic": "ed_return_l1_rf_isotonic.joblib"}
 
 
 class EDReturnModel:
-    def __init__(self, hparams=None, seed=SEED):
+    def __init__(self, hparams=None, seed=SEED, variant="isotonic"):
+        if variant not in MODEL_FILES:
+            raise ValueError(f"variant must be one of {list(MODEL_FILES)}")
+        self.variant = variant
         self.hparams = dict(PAPER_HPARAMS, **(hparams or {}))
         self.seed = seed
         self.threshold = 0.10  # overwritten by train.py with the validation-chosen value
@@ -50,11 +55,15 @@ class EDReturnModel:
         return self.scaler_.transform(X)
 
     def fit(self, df, y, vital_fill):
-        """Fit text features, scaler, and the 5-fold isotonic-calibrated random forest."""
+        """Fit text features, scaler and the random forest (isotonic variant: 5-fold calibrated)."""
         self.vital_fill_ = {k: float(v) for k, v in vital_fill.items()}
         X = self._design(df, fit=True)
-        self.model_ = CalibratedClassifierCV(estimator=self._make_rf(), method="isotonic", cv=5)
-        self.model_.fit(X, np.asarray(y).astype(int))
+        y = np.asarray(y).astype(int)
+        if self.variant == "isotonic":
+            self.model_ = CalibratedClassifierCV(estimator=self._make_rf(), method="isotonic", cv=5)
+        else:
+            self.model_ = self._make_rf()
+        self.model_.fit(X, y)
         return self
 
     def predict_proba(self, df):
@@ -68,12 +77,12 @@ class EDReturnModel:
     def save(self, directory):
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        joblib.dump(self, directory / MODEL_FILE, compress=3)
+        joblib.dump(self, directory / MODEL_FILES[self.variant], compress=3)
 
 
-def load_model(path="model"):
-    """Load the saved model from a directory or a .joblib file."""
+def load_model(path="model", variant="isotonic"):
+    """Load a saved model: `path` is the model directory (pick `variant`) or a .joblib file."""
     p = Path(path)
     if p.is_dir():
-        p = p / MODEL_FILE
+        p = p / MODEL_FILES[variant]
     return joblib.load(p)

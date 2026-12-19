@@ -52,8 +52,15 @@ def test_chief_complaint_parser():
 
 def test_released_weights_match_paper_numbers():
     meta = json.loads((ROOT / "model" / "metadata.json").read_text())
-    t = meta["metrics"]["test"]
-    assert (t["auroc"], t["brier"], t["ece"]) == (0.7642, 0.02848, 0.00711)
+    raw, iso = meta["variants"]["raw"]["test"], meta["variants"]["isotonic"]["test"]
+    # paper Table 2, L1 random forest: AUROC 0.763, AUPRC 0.344, Brier 0.0297, ECE 0.0093
+    assert (raw["auroc"], raw["auprc"], raw["brier"], raw["ece"]) == (0.7635, 0.3444, 0.02972, 0.00931)
+    assert (iso["auroc"], iso["brier"], iso["ece"]) == (0.7642, 0.02848, 0.00711)
+
+
+def test_raw_variant_loads_and_predicts():
+    p = load_model(ROOT / "model", variant="raw").predict_proba(pd.read_csv(SAMPLE))
+    assert p.shape == (1000,) and np.all((p >= 0) & (p <= 1))
 
 
 def test_predict_cli(tmp_path):
@@ -70,3 +77,4 @@ def test_train_smoke(tmp_path):
                     "--out", str(tmp_path / "m"), "--n-estimators", "10"], check=True,
                    capture_output=True)
     assert (tmp_path / "m" / "metadata.json").exists()
+    assert (tmp_path / "m" / "ed_return_l1_rf_raw.joblib").exists()

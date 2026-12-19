@@ -6,3 +6,4 @@ __pycache__/
 model_ready*.csv
 data/
 predictions*.csv
+docs/*.pdf

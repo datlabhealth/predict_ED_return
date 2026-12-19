@@ -1,4 +1,6 @@
-# Model card — Level-1 (triage) random forest with isotonic recalibration
+# Model card — Level-1 (triage) random forest (raw and isotonic-recalibrated)
+
+Paper: Rajborirug et al., JACEP Open 2026, <https://doi.org/10.1016/j.acepjo.2026.100546>. Two variants are released: `raw` (the paper's final model, uncalibrated scores) and `isotonic`.
 
 **Task.** Probability that an ED visit is followed by an unscheduled return within 72 h of discharge.
 **Intended use.** Research and prototyping of triage-time return-risk flags. Not a diagnostic device; do not use as the sole basis for any clinical decision.
@@ -11,17 +13,19 @@ duration/urgency from the complaint, ESI, sex, 8 first vital signs, 7 text compo
 (TF-IDF of the complaint, 1-grams, 2,000-term vocabulary, reduced by truncated SVD). Missing vitals are filled with training medians.
 
 **Model.** `RandomForestClassifier(n_estimators=450, max_depth=10, min_samples_split=4, max_features="sqrt", random_state=41)`
-wrapped in `CalibratedClassifierCV(method="isotonic", cv=5)` — five forests, probabilities averaged. No resampling or class weights.
+as is (`raw`), or wrapped in `CalibratedClassifierCV(method="isotonic", cv=5)` (`isotonic`: five forests, probabilities averaged). No resampling or class weights.
 Decision threshold 0.10 maximises F1 on the 2022 validation year.
 
-**Results (test 2023, threshold 0.10).** AUROC 0.7642 · AUPRC 0.3613 · sensitivity 0.4054 · specificity 0.9767 · Brier 0.02848 · calibration error 0.00711.
-Validation 2022: AUROC 0.7316 · Brier 0.02821 · calibration error 0.00575.
-The paper also reports a patient-stratified split (no patient in both train and test); see it for how much of the result comes from recognising returning patients.
+**Results (test 2023, threshold 0.10 for both).**
+- `raw`: AUROC 0.7635 · AUPRC 0.3444 · F1 0.4036 · sensitivity 0.3969 · specificity 0.9781 · Brier 0.02972 · calibration error 0.00931 (= paper Table 2, L1 random forest).
+- `isotonic`: AUROC 0.7642 · AUPRC 0.3613 · F1 0.4029 · sensitivity 0.4054 · specificity 0.9767 · Brier 0.02848 · calibration error 0.00711.
+- Validation 2022 (raw / isotonic): AUROC 0.7294 / 0.7316.
+The paper's patient-stratified split (no patient in both train and test) lowers AUROC to 0.717; part of the result comes from recognising returning patients.
 
 ## Known issues
 
-1. **ED-crowding input is inactive.** The paper's feature code intended a concurrent ED census measure
-   (`num_patient_arrive`). In the training run that produced the paper's numbers this column was constant 0
+1. **ED-crowding input is inactive.** The paper describes a concurrent ED census measure as a Level-1 predictor
+   (`num_patient_arrive`), but in the run that produced the paper's numbers this column was constant 0
    (a datetime-unit mismatch), so the forest never uses it. The released weights are that exact model, to
    reproduce the paper; the column is fixed to 0 internally and is not an input. A corrected feature would
    change results slightly and requires retraining.

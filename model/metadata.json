@@ -50,27 +50,56 @@
     "first_emv"
   ],
   "n_text_components": 7,
-  "metrics": {
-    "threshold_from_validation": 0.1,
-    "validation": {
-      "n": 28932,
-      "prevalence": 0.0316,
-      "auroc": 0.7316,
-      "auprc": 0.1773,
-      "sensitivity": 0.279,
-      "specificity": 0.9753,
-      "brier": 0.02821,
-      "ece": 0.00575
+  "variants": {
+    "raw": {
+      "threshold_from_validation": 0.1,
+      "validation": {
+        "n": 28932,
+        "prevalence": 0.0316,
+        "auroc": 0.7294,
+        "auprc": 0.1774,
+        "f1": 0.2785,
+        "sensitivity": 0.2724,
+        "specificity": 0.9777,
+        "brier": 0.02833,
+        "ece": 0.00654
+      },
+      "test": {
+        "n": 35353,
+        "prevalence": 0.0369,
+        "auroc": 0.7635,
+        "auprc": 0.3444,
+        "f1": 0.4036,
+        "sensitivity": 0.3969,
+        "specificity": 0.9781,
+        "brier": 0.02972,
+        "ece": 0.00931
+      }
     },
-    "test": {
-      "n": 35353,
-      "prevalence": 0.0369,
-      "auroc": 0.7642,
-      "auprc": 0.3613,
-      "sensitivity": 0.4054,
-      "specificity": 0.9767,
-      "brier": 0.02848,
-      "ece": 0.00711
+    "isotonic": {
+      "threshold_from_validation": 0.1,
+      "validation": {
+        "n": 28932,
+        "prevalence": 0.0316,
+        "auroc": 0.7316,
+        "auprc": 0.1773,
+        "f1": 0.2742,
+        "sensitivity": 0.279,
+        "specificity": 0.9753,
+        "brier": 0.02821,
+        "ece": 0.00575
+      },
+      "test": {
+        "n": 35353,
+        "prevalence": 0.0369,
+        "auroc": 0.7642,
+        "auprc": 0.3613,
+        "f1": 0.4029,
+        "sensitivity": 0.4054,
+        "specificity": 0.9767,
+        "brier": 0.02848,
+        "ece": 0.00711
+      }
     }
   }
 }

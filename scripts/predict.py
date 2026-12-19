@@ -17,10 +17,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--input", required=True)
 ap.add_argument("--output", default="predictions.csv")
 ap.add_argument("--model", default=str(Path(__file__).resolve().parent.parent / "model"))
+ap.add_argument("--variant", choices=["isotonic", "raw"], default="isotonic",
+                help="isotonic = recalibrated probabilities (default); raw = paper's final model")
 ap.add_argument("--threshold", type=float, default=None, help="default: threshold stored in the model")
 a = ap.parse_args()
 
-m = load_model(a.model)
+m = load_model(a.model, a.variant)
 df = pd.read_csv(a.input)
 t = m.threshold if a.threshold is None else a.threshold
 p = m.predict_proba(df)
